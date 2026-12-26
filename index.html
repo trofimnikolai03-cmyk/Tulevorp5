@@ -147,7 +147,7 @@ const tap=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();if
 tap('bw',e=>wdown(e));
 tap('bs',()=>heal(0));
 tap('ba',()=>heal(1));
-tap('be',()=>{const p=near();p?acts[p.t]():say('Подойди к жёлтому кругу или заправке')});
+
 const useCar=()=>{if(seat)return leaveRide();if(car){const x=car.g.position.x+Math.cos(car.g.rotation.y)*2.2,z=car.g.position.z-Math.sin(car.g.rotation.y)*2.2;if(hit(x,z,.4))return say('Здесь не выйти');P.position.set(x,0,z);car.v=0;car=null;P.visible=true}else{const d=net&&taker();if(d){seat=d.id;aim=false;say('Ты пассажир');return hud()}car=cars.find(c=>H(c.g.position.x-P.position.x,c.g.position.z-P.position.z)<4)||null;if(car)P.visible=false;else say('Рядом нет машины')}hud()};
 let jx=0,jy=0,jid=null,lid=null,fid=null,lx=0,ly=0,firing=false,yaw=0,pitch=.15,aim=false,mode='menu',GW,GH,rot,drag=null,sel='fire';
 const pt=e=>rot?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY];
@@ -602,7 +602,7 @@ function bend(g,dt){if(!g.legs||!g.legs[0].kn)return;const s=Math.abs(g.legs[0].
 function joints(g,m){const q=m.parts;g.body=m;g.legs=[q.l0,q.l1];g.arms=[q.a0,q.a1];for(const i of[0,1])for(const[a,b,key]of[[q['l'+i],q['k'+i],'kn'],[q['a'+i],q['e'+i],'el']]){a.add(b);b.position.sub(a.position);a[key]=b}}
 let ab=0;
 function camFollow(p,ins,dt){ab+=((aim?1:0)-ab)*Math.min(1,dt*9);const base=car||seat?11:ins?5:6.5,dist=base+(3.2-base)*ab,e=ins?pitch+.55*(1-ab):pitch,fx=Math.sin(yaw),fz=Math.cos(yaw),off=.35+.8*ab,ox=-fz*off,oz=fx*off;
- let k=Math.cos(e)*dist;while((!ins||ab>.5)&&k>1&&hit(p.x-fx*k,p.z-fz*k,.3))k-=.5;const y=Math.max(.7,2.2+Math.sin(e)*dist);
+ let k=Math.cos(e)*dist;while((!ins||ab>.5)&&k>1&&hit(p.x-fx*k,p.z-fz*k,.3))k-=.5;const y=p.y+Math.max(.7,2.2+Math.sin(e)*dist);
  cam.position.set(p.x-fx*k+ox,y,p.z-fz*k+oz);cam.lookAt(p.x+ox,y-Math.tan(e)*k,p.z+oz)}
 // кража ящика у псов
 function stealStart(){Q.alarm=0;Q.crate=box(1.6,.9,1,0x4a5a2a,81,.7,200);actors.push(Q.crate,box(1.7,.12,.2,0xf4c430,81,.95,200));
@@ -619,13 +619,14 @@ const taker=()=>Object.values(others).find(o=>o.v&&H(o.v.position.x-P.position.x
 function leaveRide(){const o=others[seat];seat=null;P.visible=true;P.rotation.x=0;if(o){const a=o.g.rotation.y;let x=o.g.position.x+Math.cos(a)*2.4,z=o.g.position.z-Math.sin(a)*2.4;if(hit(x,z,.4)){x=o.g.position.x-Math.cos(a)*2.4;z=o.g.position.z+Math.sin(a)*2.4}P.position.set(x,0,z)}hud()}
 const sitPose=g=>{g.legs.forEach(l=>{l.rotation.x=-1.25;l.kn&&(l.kn.rotation.x=1.35)});g.arms.forEach(a=>a.rotation.x=-1.1)};
 const behind=(g,src,a)=>{g.position.set(src.x-Math.sin(a)*.85,.3,src.z-Math.cos(a)*.85);g.rotation.y=a;sitPose(g)};
+function depth(x,z){return x>154&&x<189.5&&(Math.abs(z-36)<4||Math.abs(z-6)<4)?-Math.min(8,(x-154)/26*8):0}
 function netTick(dt){if(!net)return;const i=car?cars.indexOf(car):-1;
  if((sendT+=dt)>.1){sendT=0;tx({t:'s',x:P.position.x,z:P.position.z,r:car?car.g.rotation.y:P.rotation.y,w:st.w,c:seat?1000+seat:car?(i<NCARS?1+i:2000000+car.c):0})}
  const k=Math.min(1,dt*10);
  for(const o of Object.values(others)){const c=o.c||0,p=o.pos=o.pos||V(o.x,0,o.z),move=H(o.x-p.x,o.z-p.z)>.15;p.x+=(o.x-p.x)*k;p.z+=(o.z-p.z)*k;
   if(c<2000000&&o.own){S.remove(o.own);o.own=null}
   const shared=c>0&&c<=NCARS?cars[c-1]:null;if(c>=2000000&&!o.own)o.own=carMesh(c-2000000);
-  o.v=shared?shared.g:c>=2000000?o.own:null;o.bike=!!(shared&&shared.bike);o.g.position.set(p.x,0,p.z);o.g.rotation.y=o.r;o.g.visible=true;
+  o.v=shared?shared.g:c>=2000000?o.own:null;o.bike=!!(shared&&shared.bike);o.g.position.set(p.x,depth(p.x,p.z),p.z);o.g.rotation.y=o.r;o.g.visible=true;
   if(o.v){if(shared!==car||!car){o.v.visible=true;o.v.position.set(p.x,0,p.z);o.v.rotation.y=o.r}o.g.visible=o.bike;if(o.bike){o.g.position.y=.15;sitPose(o.g)}}
   else if(c>1000&&c<2000000){const id=c-1000,mine=id===myId,d=mine?null:others[id],bike=mine?car&&car.bike:d&&d.bike;o.g.visible=!!bike;const src=mine?P.position:d&&d.g.position;if(src){o.g.position.set(src.x,0,src.z);if(bike)behind(o.g,src,mine?car.g.rotation.y:d.r)}}
   else{walk(o.g,t,move);bend(o.g,dt)}}
@@ -693,12 +694,19 @@ async function cloudAuth(login,nick,pass,local){if(!ONWEB)return null;
  let r=await api('login',{nick,pass});if(r.none&&local&&local.pass===pass)r=await api('reg',local);return r}
 function cloudSave(dt){if((cloudT+=dt)<10||!ONWEB||!acc)return;cloudT=0;const s=JSON.stringify(acc);if(s!==sent){sent=s;api('save',acc)}}
 // ===== шахта =====
-box(76,1,200,0x6a9a55,162,-.5,40);box(46,.12,12,0x55585f,126,.04,21);
+for(const[a,b,c,d]of[[124,152,-60,140],[152,200,-60,2.5],[152,200,9.5,32.5],[152,200,39.5,140],[189.5,200,2.5,9.5],[189.5,200,32.5,39.5]])box(b-a,1,d-c,0x6a9a55,(a+b)/2,-.5,(c+d)/2);box(46,.12,12,0x55585f,126,.04,21);
 for(const[x,z,r,h]of[[215,21,42,55],[205,-35,30,36],[205,80,32,40]])mesh(new T.ConeGeometry(r,h,9),0x8a7a66,x,h/2,z);
-box(44,.14,64,0xb59a72,166,.06,21);label('ШАХТА TULEVO',146,9,21).scale.set(10,1.8,1);
-const TUN=[36,6];for(const z of TUN){for(const s of[-4,4]){box(36,6,1,0x6b5c4c,170,3,z+s);walls.push([170,z+s,18,.5])}box(1,6,7,0x6b5c4c,189,3,z);walls.push([189,z,.5,4]);for(const s of[-.7,.7])box(34,.15,.15,0x999999,170,.2,z+s+2);for(let x=156;x<=186;x+=10)mesh(new T.SphereGeometry(.3,8,8),0xffee99,x,5.2,z-3.3)}
-const carts=TUN.map(z=>{const g=new T.Group();box(2,1,1.6,0x4a4a50,0,1,0,g);mesh(new T.DodecahedronGeometry(.7),0x8a8a86,0,1.7,0,g);g.position.set(160,0,z+2);S.add(g);return g});
-const rock=TUN.map(z=>{const m=mesh(new T.DodecahedronGeometry(1.8),0x8a8a86,186.5,1.4,z-1);return m});
+for(const[a,b,c,d]of[[144,152,-11,53],[152,188,-11,2.5],[152,188,9.5,32.5],[152,188,39.5,53]])box(b-a,.14,d-c,0xb59a72,(a+b)/2,.06,(c+d)/2);label('ШАХТА TULEVO',146,9,21).scale.set(10,1.8,1);
+const TUN=[36,6];const rough=(base,dots,rx,ry)=>{const t_=tex(128,128,g=>{g.fillStyle=base;g.fillRect(0,0,128,128);for(let i=0;i<500;i++){g.fillStyle=dots[i%dots.length];const r=2+Math.random()*7;g.fillRect(Math.random()*128,Math.random()*128,r,r*.7)}});if(t_){t_.wrapS=t_.wrapT=T.RepeatWrapping;t_.repeat.set(rx,ry)}return new T.MeshLambertMaterial({map:t_})};
+const WALL=rough('#6b5c4c',['#5a4c3e','#7d6d5a','#4a3f34','#8a7a66'],9,3),DIRT=rough('#7a634a',['#6a553f','#8c7358','#56452f'],8,2);
+const slab=(w,h,d,m,x,y,z)=>{const o=box(w,h,d,0xffffff,x,y,z);o.material=m;return o};
+const ANG=Math.atan(8/26);
+for(const z of TUN){for(const s of[-4,4]){slab(37,11,1,WALL,170.5,-3.5,z+s);walls.push([170.5,z+s,18.5,.5])}slab(1,11,7,WALL,189,-3.5,z);walls.push([189,z,.5,4]);
+ slab(2,.3,7,DIRT,153,-.1,z);slab(Math.hypot(26,8),.3,7,DIRT,167,-4.1,z).rotation.z=-ANG;slab(9,.3,7,DIRT,184.5,-8.1,z);
+ for(const s of[-.7,.7]){box(Math.hypot(26,8),.15,.15,0x999999,167,-3.85,z+s+2).rotation.z=-ANG;box(9,.15,.15,0x999999,184.5,-7.85,z+s+2)}
+ for(let x=154;x<=184;x+=10){const y=depth(x,z);for(const s of[-3.3,3.3])box(.35,4.6,.35,0x5a3a22,x,y+2.3,z+s);box(.4,.4,7,0x5a3a22,x,y+4.6,z);mesh(new T.SphereGeometry(.3,8,8),0xffee99,x,y+4.2,z-2.9)}}
+const carts=TUN.map(z=>{const g=new T.Group();box(2,1,1.6,0x4a4a50,0,1,0,g);mesh(new T.DodecahedronGeometry(.7),0x8a8a86,0,1.7,0,g);g.position.set(160,depth(160,z),z+2);S.add(g);return g});
+const rock=TUN.map(z=>{const m=mesh(new T.DodecahedronGeometry(1.8),0x8a8a86,186.5,-6.6,z-1);return m});
 man(0xf4a020,144,13);label('Начальник шахты',144,3.3,13).scale.set(4,.75,1);box(3,3.4,3,0x7a5a3a,140,1.7,10);walls.push([140,10,1.5,1.5]);
 box(1,2.8,4,0x3b4a63,149,1.4,21);label('Шкафчик',149,3.6,21).scale.set(2.6,.6,1);walls.push([149,21,.5,2]);
 // мост к центру сдачи
@@ -708,18 +716,18 @@ spot(144,15,'mb','Начальник',3);spot(147,21,'lock','Шкафчик',2.5
 let pick_=null,barrow=null,tun=0,dig=0,kg=0;
 const miner=()=>net&&acc&&acc.miner||(say('Сначала устройся у начальника шахты'),false);
 acts.mb=()=>{if(!net||!acc)return say('Работа есть только на сервере');const back=()=>acts.mb();menu('Начальник шахты: слушаю',[['Устроиться на работу',()=>dlg(['Ты: Нужны руки в шахту?','Начальник: Нужны. Ты в бригаде, кирка в шкафчике.'],()=>{acc.miner=1;keep()})],['Сколько тут платят?',()=>dlg(['Начальник: Платим за вес: 1 кг это $2000.','Начальник: Обычно выходит до килограмма, везёт редко.'],back)],['Как тут работать?',()=>dlg(['Начальник: Возьми кирку в шкафчике и иди в свой туннель.','Начальник: Долби камень, собирай ценности и вези их за мост.'],back)]])};
-acts.lock=()=>{if(!miner())return;if(barrow||pick_)return say('Сначала закончи заход');pick_=new T.Group();box(.12,1.3,.12,0x8b5a2b,0,.3,0,pick_);box(.9,.16,.16,0x777777,0,.9,0,pick_);pick_.position.set(-.55,1.3,.45);P.add(pick_);tun=R()*2|0;setMark({x:184,z:TUN[tun]-1});say(`Твой туннель: ${tun?'левый':'правый'}`)};
-acts.rock=()=>{const p=near();if(!pick_||p.i!==tun)return say('Нужна кирка и твой туннель');act('Долбишь камень',4,gems,{ok:()=>H(P.position.x-184,P.position.z-p.z)<4.5});dig=1};
+acts.lock=()=>{if(!miner())return;if(pick_&&!pick_.parent)pick_=null;if(barrow)return say('Сначала сдай тачку');if(pick_){P.remove(pick_);pick_=null;setMark(null);return say('Кирка убрана в шкафчик')}pick_=new T.Group();box(.12,1.3,.12,0x8b5a2b,0,.3,0,pick_);box(.9,.16,.16,0x777777,0,.9,0,pick_);pick_.position.set(-.55,1.3,.45);P.add(pick_);tun=R()*2|0;setMark({x:184,z:TUN[tun]-1});say(`Твой туннель: ${tun?'левый':'правый'}`)};
+acts.rock=()=>{const p=near();if(barrow)return say('Сначала отвези тачку');if(!pick_||p.i!==tun)return say('Нужна кирка и твой туннель');act('Долбишь камень',4,gems,{ok:()=>H(P.position.x-184,P.position.z-p.z)<4.5});dig=1};
 function gems(){dig=0;const r=Math.random(),tier=r<.6?0:r<.95?1:2,n=[2,3,5][tier];kg=+(tier+.1+Math.random()*.89).toFixed(3);let got=0;
  const d=el('div');d.id='nails';d.innerHTML='<b>Собери ценности</b>';const bd=el('div');bd.style.background=['#6e6e6a','#5d6470','#75604e'][R()*3|0];
- for(let i=0;i<n;i++){const b=el('button','💎');b.style.cssText=`font-size:30px;margin-top:${R()*50}px`;b.onclick=()=>{b.style.visibility='hidden';snd(1200,1800,.1,'sine');if(++got<n)return;d.remove();P.remove(pick_);pick_=null;
+ for(let i=0;i<n;i++){const b=el('button','💎');b.style.cssText=`font-size:30px;margin-top:${R()*50}px`;b.onclick=()=>{b.style.visibility='hidden';snd(1200,1800,.1,'sine');if(++got<n)return;d.remove();pick_.position.set(0,1.5,-.38);pick_.rotation.set(0,0,.7);
   barrow=new T.Group();box(1.2,.6,1,0x2f5fb3,0,.95,1.5,barrow);for(const x of[-.45,.45])box(.1,.1,1.4,0x444444,x,1.1,.9,barrow);mesh(new T.TorusGeometry(.3,.12,8,14),0x151515,0,.4,2,barrow).rotation.y=1.5708;mesh(new T.DodecahedronGeometry(.4),0x6fe0ff,0,1.4,1.5,barrow);P.add(barrow);setMark({x:146,z:55.5});say(`Добыто ${kg} кг, вези на сдачу`)};bd.append(b)}d.append(bd);document.body.append(d)}
-acts.sell=()=>{if(!barrow)return say('Везти нечего');P.remove(barrow);barrow=null;wage(Math.round(kg*2000))};
+acts.sell=()=>{if(!barrow)return say('Везти нечего');P.remove(barrow);barrow=null;wage(Math.round(kg*2000));if(pick_){pick_.position.set(-.55,1.3,.45);pick_.rotation.set(0,0,0);tun=Math.random()*2|0;setMark({x:184,z:TUN[tun]-1});say(`Следующий заход: ${tun?'левый':'правый'} туннель`)}};
 // машина Cho Cun
 const cc=carMesh(0x151515);cc.position.set(-65,0,151);const glow_=new T.Mesh(new T.PlaneGeometry(3.4,5.6),new T.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.6}));glow_.rotation.x=-1.5708;glow_.position.y=.2;cc.add(glow_);label('Машина Cho Cun',-65,3,151).scale.set(3.6,.7,1);
 spot(-65,148,'ccar','Машина Cho Cun',3);const go_to=(x,z)=>{P.position.set(x,0,z);$('menu').style.display='none';say('Приехали')};
 acts.ccar=()=>acc&&acc.q>=5?menu('Куда едем?',[['На шахту',()=>go_to(137,21)],['На стройку',()=>go_to(-72,69)]]):say('Cho Cun: сначала заработай 20 000');
-function mineTick(dt){cloudSave(dt);carts.forEach((g,i)=>g.position.x=168+Math.sin(t*.5+i*2)*13);if(!job)dig=0;
+function mineTick(dt){cloudSave(dt);carts.forEach((g,i)=>{g.position.x=168+Math.sin(t*.5+i*2)*13;g.position.y=depth(g.position.x,TUN[i])});P.position.y=depth(P.position.x,P.position.z)||Math.max(0,P.position.y);if(!job)dig=0;
  if(dig&&pick_){pick_.rotation.x=Math.sin(t*11)*1.1;P.arms.forEach(a=>a.rotation.x=-1.8+Math.sin(t*11)*.8)}else if(barrow)P.arms.forEach(a=>a.rotation.x=-.7)}
 $('pause').onclick=main;onresize=size;dress();size();main();requestAnimationFrame(tick);
 </script></body></html>
