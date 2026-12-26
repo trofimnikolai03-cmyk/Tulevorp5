@@ -2,8 +2,27 @@
 const http=require('http'),crypto=require('crypto'),fs=require('fs'),path=require('path');
 const PORT=process.env.PORT||3000,MAX=32;
 const DMG={fist:[20,400,3.5],deagle:[50,400,80],ak:[28,100,80],m4:[24,80,80],rpg:[220,1500,200]}; // урон, пауза мс, дальность
+// ===== аккаунты: Upstash Redis (если заданы переменные), иначе файл =====
+const UP=process.env.UPSTASH_REDIS_REST_URL,TK=process.env.UPSTASH_REDIS_REST_TOKEN,FILE=path.join(__dirname,'accounts.json');
+let mem={};try{mem=JSON.parse(fs.readFileSync(FILE))}catch(e){}
+async function redis(cmd){const r=await fetch(UP,{method:'POST',headers:{authorization:'Bearer '+TK},body:JSON.stringify(cmd)});const j=await r.json();if(j.error)throw Error(j.error);return j.result}
+const dbGet=async k=>UP?JSON.parse(await redis(['GET','acc:'+k])):mem[k];
+const dbSet=async(k,v,nx)=>{if(UP)return redis(['SET','acc:'+k,JSON.stringify(v),...(nx?['NX']:[])]);if(nx&&mem[k])return null;mem[k]=v;fs.writeFile(FILE,JSON.stringify(mem),()=>{});return 'OK'};
+const hash=(p,salt)=>crypto.scryptSync(p,salt,32).toString('hex'),tries={};
+async function api(b){const nick=String(b.nick||'').replace(/[<>]/g,'').trim().slice(0,25),key=nick.toLowerCase(),pass=String(b.pass||'').slice(0,40);
+ if(nick.length<3||pass.length<4)return{err:'Заполни всё, пароль от 4 знаков'};
+ const t=tries[key]=tries[key]&&Date.now()-tries[key].at<60000?tries[key]:{n:0,at:Date.now()};if(t.n>=8)return{err:'Много попыток, подожди минуту'};
+ const data=b.data&&JSON.stringify(b.data).length<2000?b.data:null;let a=await dbGet(key);
+ if(b.act=='reg'){const salt=crypto.randomBytes(16).toString('hex');a={salt,hash:hash(pass,salt),data};
+  return data&&await dbSet(key,a,true)?{data}:{err:'Такой игрок уже есть, нажми «Войти»'}}
+ if(!a)return{err:'Нет такого игрока',none:1};
+ if(hash(pass,a.salt)!==a.hash){t.n++;return{err:'Неверный пароль'}}
+ if(b.act=='save'&&data){a.data=data;await dbSet(key,a)}
+ return{data:a.data}}
+function post(req,res){let body='';req.on('data',d=>{body+=d;if(body.length>4000)req.destroy()});req.on('end',async()=>{let out;try{out=await api(JSON.parse(body))}catch(e){console.log('api',e.message);out={err:'Ошибка сервера'}}res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(out))})}
 const players=new Map();let nextId=1;
 const srv=http.createServer((req,res)=>{
+ if(req.method=='POST'&&req.url=='/api')return post(req,res);
  fs.readFile(path.join(__dirname,'index.html'),(err,data)=>{
   res.writeHead(200,{'content-type':(err?'text/plain':'text/html')+'; charset=utf-8'});
   res.end(err?'Сервер работает. Положи игру рядом под именем index.html':data)})});
@@ -22,7 +41,7 @@ function onMsg(p,m){
  if(m.t=='j'){if(p.id||players.size>=MAX)return p.sock.end();p.id=nextId++;p.n=String(m.n||'').replace(/[<>]/g,'').slice(0,25)||'Игрок '+p.id;p.look=look(m.look);
   send(p,{t:'hi',id:p.id,players:[...players.values()].map(pub)});all({t:'in',p:pub(p)});players.set(p.id,p);return}
  if(!p.id)return;
- if(m.t=='s'){p.x=num(m.x,-130,130);p.z=num(m.z,-160,240);p.r=num(m.r,-1e4,1e4);p.w=DMG[m.w]?m.w:'fist';
+ if(m.t=='s'){p.x=num(m.x,-130,200);p.z=num(m.z,-160,240);p.r=num(m.r,-1e4,1e4);p.w=DMG[m.w]?m.w:'fist';
   p.c=typeof m.c=='number'||m.c=='cop'?m.c:0}
  if(m.t=='f'&&Array.isArray(m.v)&&m.v.length==6)all({t:'f',v:m.v.map(v=>num(v,-500,500))},p);
  if(m.t=='c'){const s=String(m.m||'').trim().slice(0,120);if(s)all({t:'c',m:p.n+': '+s})}

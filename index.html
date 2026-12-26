@@ -89,7 +89,7 @@ for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const x=i*42,z=j*42,q=special[i+','
   label(q[0],x,7.5,z+11);poi.push({x,z:z-3,t:k,r:4.5,n:q[0]});continue}
  const h=q?10:9+R()*18;tower(q?q[2]:fc[R()*5|0],17,h,x,z);
  if(q){box(4,3.4,.4,0x2b2118,x,1.7,z+11.1);box(6,.3,2,0xd62839,x,3.7,z+12);label(q[0],x,h+3,z+11);cyl(2,.1,0xf4c430,x,.2,z+14);poi.push({x,z:z+14,t:k,r:4,n:q[0]})}}
-const hit=(x,z,r)=>Math.abs(x)>124||z<-150||z>228||walls.some(w=>Math.abs(x-w[0])<w[2]+r&&Math.abs(z-w[1])<(w[3]||w[2])+r);
+const hit=(x,z,r)=>x<-124||x>199||z<-150||z>228||walls.some(w=>Math.abs(x-w[0])<w[2]+r&&Math.abs(z-w[1])<(w[3]||w[2])+r);
 // персонажи
 function human(shirt,pants,skin=0xe0ac86,hs=0,fem=false){if(READY)return lodMan(shirt,pants);const g=new T.Group();g.h=[shirt,pants];const w=fem?.84:1,hair=0x3b2618;
  const ball=(r,c,x,y,z,p=g,a=1,b=1,d=1)=>{const m=mesh(new T.SphereGeometry(r,14,10),c,x,y,z,p);m.scale.set(a,b,d);return m};
@@ -242,7 +242,7 @@ const robBtn=()=>$('menu').append(el('button','🔫 Ограбить',{onclick:r
 for(const k of['gun','gas']){const f=acts[k];acts[k]=()=>{f();robBtn()}}
 acts.auto=()=>menu('Автосалон',[['Седан',3000,0xeeeeee],['Спорткар',6000,0xff6a00],['Люкс',12000,0x111111]].map(([n,c,col])=>[n+' $'+c,()=>buy(c,()=>{addCar(col,84,21).g.rotation.y=1.571;say('Машина ждёт на дороге у салона')})]));
 const beam=new T.Mesh(new T.CylinderGeometry(.8,.8,80,12),new T.MeshBasicMaterial({color:0xff2bd6,transparent:true,opacity:.45}));beam.visible=false;S.add(beam);
-function extra(dt){onlineTick(dt);cull(dt);rideTick(dt);doorTick(dt);liveTick(dt);netTick(dt);seatTick();qTick();sideTick();if(job){if(job.ok&&!job.ok()){stop();say('Прервано')}else{job.t+=dt;pbar.style.width=Math.min(100,job.t/job.dur*100)+'%';job.pose&&job.pose(job.t);if(job.t>=job.dur){const d=job.done;stop();d();hud()}}}
+function extra(dt){mineTick(dt);onlineTick(dt);cull(dt);rideTick(dt);doorTick(dt);liveTick(dt);netTick(dt);seatTick();qTick();sideTick();if(job){if(job.ok&&!job.ok()){stop();say('Прервано')}else{job.t+=dt;pbar.style.width=Math.min(100,job.t/job.dur*100)+'%';job.pose&&job.pose(job.t);if(job.t>=job.dur){const d=job.done;stop();d();hud()}}}
  for(const p of poi)if(p.s){const up=job&&job.rob==p;p.s.arms.forEach(a=>a.rotation.x=up?-3:Math.sin(t*2)*.08)}
  if(car)car.g.w.forEach(w=>w.rotation.x+=car.v*dt/.46);if(mark&&H(mark.x-P.position.x,mark.z-P.position.z)<5){mark=null;beam.visible=false;say('Ты на месте')}
  let ins=false;for(const[x,z,m]of roofs){const q=Math.abs(P.position.x-x)<11&&Math.abs(P.position.z-z)<11;m.visible=!q;ins=ins||q}return ins}
@@ -529,7 +529,7 @@ function furnish(x,z){const b=(w,h,d,c,a,y,e)=>box(w,h,d,c,x+a,y,z+e);if(wood){w
  for(const[a,c]of[[-6,0xd62839],[5,0x2f5fb3]]){b(2.2,1.6,.1,0x2b2118,a,3.3,10.5);b(1.9,1.3,.1,c,a,3.3,10.42)}
  cyl(.4,.7,0xb5523b,x-9.5,.6,z-9.5);mesh(new T.IcosahedronGeometry(.8,1),0x2f8f45,x-9.5,1.6,z-9.5);mesh(new T.SphereGeometry(.45,8,8),0xfff2b0,x,4.7,z)}
 for(const x of[-75,0,75])furnish(x,145);for(const x of[-75,-25,25])furnish(x,195);furnish(85,195);
-const ver=el('div','Версия: 1.1.0');ver.id='ver';document.body.append(ver);
+const ver=el('div','Версия: 1.2.0');ver.id='ver';document.body.append(ver);
 // ===== двери, интерьеры, новый персонаж =====
 const tiles=(a,b)=>tex(64,64,g=>{g.fillStyle=a;g.fillRect(0,0,64,64);g.fillStyle=b;g.fillRect(0,0,32,32);g.fillRect(32,32,32,32)});
 const doors=[];
@@ -639,12 +639,20 @@ function cull(dt){if((cullT+=dt)<.3)return;cullT=0;
  for(const o of farList)see(o,95);for(const n of npcs)see(n.g,80);for(const c of cars)see(c.g,110);for(const c of traffic)see(c.g,100)}
 // ===== TULEVO онлайн 1.1 =====
 let acc=null;try{acc=JSON.parse(localStorage.getItem('tulevo_acc'))}catch(e){}
-const keep=()=>{try{localStorage.setItem('tulevo_acc',JSON.stringify(acc))}catch(e){}};
-function servers(){const g=el('div');g.className='srv';for(let i=0;i<4;i++){const b=el('button',i?'Скоро':'<small>1</small><br>Tulevo');if(i)b.disabled=true;else b.onclick=loading;g.append(b)}page('menu','Выбор сервера',[g,btn('Назад',main)])}
-function loading(){const bar=el('i'),w=el('div');w.className='bar';w.append(bar);page('menu','Tulevo',[el('div','Загрузка мира…'),w]);let n=0;const id=setInterval(()=>{bar.style.width=(n+=4)+'%';if(n>=100){clearInterval(id);acc?connect():register()}},200)}
-function register(){const f=['Имя','Фамилия','Пароль'].map((h,i)=>{const e=el('input');e.placeholder=h;e.maxLength=12;if(i==2)e.type='password';return e});
- page('menu','Регистрация',[...f,btn('Дальше',()=>{const[a,b,c]=f.map(e=>e.value.trim());if(!a||!b||c.length<4)return say('Заполни всё, пароль от 4 знаков');acc={nick:a+' '+b,pass:c,look:{skin:'#e0ac86',shirt:'#2b4575',pants:'#1b1b22',shoes:'#eeeeee'},money:500,q:0,earn:0,nail:0};pick(0)})])}
-function pick(step){dress();const rows=(step?[['shirt','Верх'],['pants','Низ'],['shoes','Кроссовки']]:[['skin','Цвет кожи']]).map(([k,n])=>{const r=el('div',n+'<br>');for(const c of k=='skin'?['#f5cba7','#e0ac86','#b97a56','#6b4430']:['#2b4575','#b52b27','#1b1b22','#2f8f45','#eeeeee']){const b=el('button','');b.className='sw';b.style.background=c;b.onclick=()=>{acc.look[k]=c;dress()};r.append(b)}return r});
+const keep=()=>{try{const m=accs();m[acc.nick]=acc;localStorage.setItem('tulevo_accs',JSON.stringify(m));localStorage.setItem('tulevo_acc',JSON.stringify(acc))}catch(e){}};
+function servers(){const g=el('div');g.className='srv';for(let i=0;i<4;i++){const b=el('button');b.innerHTML=i?'Скоро':'<small>1</small><br>Tulevo';if(i)b.disabled=true;else b.onclick=loading;g.append(b)}page('menu','Выбор сервера',[g,btn('Назад',main)])}
+function loading(){const bar=el('i'),w=el('div');w.className='bar';w.append(bar);page('menu','Tulevo',[el('div','Загрузка мира…'),w]);let n=0;const id=setInterval(()=>{bar.style.width=(n+=4)+'%';if(n>=100){clearInterval(id);auth()}},200)}
+const accs=()=>{let m={};try{m=JSON.parse(localStorage.getItem('tulevo_accs'))||{}}catch(e){}if(acc&&!m[acc.nick])m[acc.nick]=acc;return m};
+function auth(){page('menu','Tulevo',[btn('Регистрация',()=>form(false)),btn('Войти',()=>form(true))])}
+function form(login){const f=['Имя','Фамилия','Пароль'].map((h,i)=>{const e=el('input');e.placeholder=h;e.maxLength=12;if(i==2)e.type='password';return e});
+ if(login&&acc){const[a,...b]=acc.nick.split(' ');f[0].value=a;f[1].value=b.join(' ');f[2].value=acc.pass}
+ page('menu',login?'Вход':'Регистрация',[...f,btn(login?'Войти':'Дальше',async()=>{const[a,b,c]=f.map(e=>e.value.trim()),nick=a+' '+b,all=accs();
+  if(!a||!b||c.length<4)return say('Заполни всё, пароль от 4 знаков');
+  const r=await cloudAuth(login,nick,c,login?all[nick]:{nick,pass:c,look:{},money:500,q:0,earn:0,nail:0});if(r&&r.err)return say(r.err);if(r&&login){acc={...r.data,nick,pass:c};keep();return connect()}
+  if(login){if(!all[nick]||all[nick].pass!==c)return say('Неверное имя, фамилия или пароль');acc=all[nick];keep();return connect()}
+  if(!r&&all[nick])return say('Такой игрок уже есть, нажми «Войти»');
+  acc={nick,pass:c,look:{skin:'#e0ac86',shirt:'#2b4575',pants:'#1b1b22',shoes:'#eeeeee'},money:500,q:0,earn:0,nail:0};pick(0)}),btn('Назад',auth)])}
+function pick(step){dress();const rows=(step?[['shirt','Верх'],['pants','Низ'],['shoes','Кроссовки']]:[['skin','Цвет кожи']]).map(([k,n])=>{const r=el('div');r.innerHTML=n+'<br>';for(const c of k=='skin'?['#f5cba7','#e0ac86','#b97a56','#6b4430']:['#2b4575','#b52b27','#1b1b22','#2f8f45','#eeeeee']){const b=el('button','');b.className='sw';b.style.background=c;b.onclick=()=>{acc.look[k]=c;dress()};r.append(b)}return r});
  const nx=btn('Дальше',()=>{if(!step)return pick(1);keep();connect()});nx.className='nx';P.position.set(0,0,74);yaw=0;page('custom',step?'Одежда':'Внешность',[...rows,nx])}
 function connect(){ch.name=acc.nick;Object.assign(ch,{skin:acc.look.skin,shirt:acc.look.shirt,pants:acc.look.pants});dress();online();const u=$('ui'),i=u.querySelector('input'),b=[...u.querySelectorAll('button')].find(e=>e.textContent=='Подключиться');if(i&&i.value&&b)b.click()}
 const tints={},baseDress=dress;
@@ -655,7 +663,7 @@ dress=function(){baseDress();if(!acc||!P.body)return;P.body.traverse(o=>{if(!o.i
 const baseMsg=onMsg;onMsg=function(m){baseMsg(m);if(m.t=='hi'){st.money=acc?acc.money:500;P.position.set(0,0,74);yaw=Math.PI;document.body.classList.add('on');dress();goal();hud()}};
 // задания
 const DROP=[[9,-28],[63,60],[-72,150]];
-function goal(){if(!acc)return;const q=acc.q,[x,z]=q<3?DROP[q]:q==4&&acc.earn<20000?[-72,76]:DROP[2];goalEl.textContent=q<3?`Курьер: разнеси продукты (${q}/3)`:q==3?'Поговори с Cho Cun':q==4?(acc.earn<20000?`Заработай на стройке $${acc.earn}/20000`:'Вернись к Cho Cun'):'Шахта откроется в следующем обновлении';q<5?setMark({x,z}):setMark(null)}
+function goal(){if(!acc)return;const q=acc.q,[x,z]=q<3?DROP[q]:q==4&&acc.earn<20000?[-72,76]:DROP[2];goalEl.textContent=q<3?`Курьер: разнеси продукты (${q}/3)`:q==3?'Поговори с Cho Cun':q==4?(acc.earn<20000?`Заработай $${acc.earn}/20000`:'Вернись к Cho Cun'):'Садись в машину Cho Cun и езжай на шахту';setMark(q<5?{x,z}:{x:-65,z:148})}
 const dlg=(lines,done)=>{const i=el('div');const next=k=>k<lines.length?menu(lines[k],[['Дальше',()=>next(k+1)]]):($('menu').style.display='none',done&&done());next(0)};
 man(0xc9a227,-72,152);label('Cho Cun',-72,3.3,152).scale.set(3,.6,1);spot(-72,150,'cho','Cho Cun',3.5);
 acts.cho=()=>{if(!net||!acc)return say('Cho Cun ждёт тебя на сервере');if(acc.q==3)dlg(['Ты: Откуда у вас такие деньги?','Cho Cun: Я был никем. Начинал с лопаты.','Cho Cun: Иди на стройку и заработай 20 000. Потом покажу темы.'],()=>{acc.q=4;keep();goal()});else if(acc.q==4&&acc.earn>=20000)dlg(['Cho Cun: Молодец, ты умеешь работать.','Cho Cun: Скоро поедем на шахту.'],()=>{acc.q=5;keep();goal()});else say('Cho Cun: Делай дело, потом поговорим')};
@@ -672,10 +680,46 @@ const take=(n,w,d,col)=>()=>{if(!jobOk()||load)return;act('Беру '+n,1,()=>{l
 acts.cem=take('мешок',800,.9,0x9a9a92);acts.plk=take('брус',1000,2.2,0xc89b5b);
 acts.drop=()=>{if(!load)return say('Нести нечего');const w=load.w;drop_();wage(w)};
 acts.nail=()=>{if(!jobOk())return;const left=acc.nail+1200000-Date.now();if(left>0)return say('Гвозди будут через '+Math.ceil(left/60000)+' мин');const d=el('div');d.id='nails';d.innerHTML='<b>Забей 6 гвоздей</b>';const bd=el('div');let done=0;
- for(let i=0;i<6;i++){const n=el('button','<i></i>');let h=0;n.onclick=()=>{if(h>=3)return;n.firstChild.style.height=(40-13*++h)+'px';snd(900,200,.08,'square');if(h==3&&++done==6){d.remove();acc.nail=Date.now();wage(5000)}};bd.append(n)}const x=el('button','Выйти');x.onclick=()=>d.remove();d.append(bd,x);document.body.append(d)};
+ for(let i=0;i<6;i++){const n=el('button');n.innerHTML='<i></i>';let h=0;n.onclick=()=>{if(h>=3)return;n.firstChild.style.height=(40-13*++h)+'px';snd(900,200,.08,'square');if(h==3&&++done==6){d.remove();acc.nail=Date.now();wage(5000)}};bd.append(n)}const x=el('button','Выйти');x.onclick=()=>d.remove();d.append(bd,x);document.body.append(d)};
 let saveT=0;function onlineTick(dt){if(load){P.arms.forEach(a=>a.rotation.x=-1.2)}if(!net||!acc){drop_();document.body.classList.remove('on');return}
  if(acc.q<3&&H(P.position.x-DROP[acc.q][0],P.position.z-DROP[acc.q][1])<3.5&&!car){acc.q++;st.money+=300;say('Доставлено: +$300');keep();goal()}
  if((saveT+=dt)>2){saveT=0;acc.money=st.money;keep()}
  if(rented&&Date.now()>until&&car!==rented){cars.splice(cars.indexOf(rented),1);S.remove(rented.g);rented=null;say('Аренда закончилась')}}
+// ===== облачные аккаунты =====
+const ONWEB=!!location.host;let sent='',cloudT=0;
+const api=async(act,a)=>{const{nick,pass,...data}=a;try{return await(await fetch('/api',{method:'POST',body:JSON.stringify({act,nick,pass,data})})).json()}catch(e){return{err:'Нет связи с сервером'}}};
+async function cloudAuth(login,nick,pass,local){if(!ONWEB)return null;
+ if(!login)return api('reg',{...local,nick,pass});
+ let r=await api('login',{nick,pass});if(r.none&&local&&local.pass===pass)r=await api('reg',local);return r}
+function cloudSave(dt){if((cloudT+=dt)<10||!ONWEB||!acc)return;cloudT=0;const s=JSON.stringify(acc);if(s!==sent){sent=s;api('save',acc)}}
+// ===== шахта =====
+box(76,1,200,0x6a9a55,162,-.5,40);box(46,.12,12,0x55585f,126,.04,21);
+for(const[x,z,r,h]of[[215,21,42,55],[205,-35,30,36],[205,80,32,40]])mesh(new T.ConeGeometry(r,h,9),0x8a7a66,x,h/2,z);
+box(44,.14,64,0xb59a72,166,.06,21);label('ШАХТА TULEVO',146,9,21).scale.set(10,1.8,1);
+const TUN=[36,6];for(const z of TUN){for(const s of[-4,4]){box(36,6,1,0x6b5c4c,170,3,z+s);walls.push([170,z+s,18,.5])}box(1,6,7,0x6b5c4c,189,3,z);walls.push([189,z,.5,4]);for(const s of[-.7,.7])box(34,.15,.15,0x999999,170,.2,z+s+2);for(let x=156;x<=186;x+=10)mesh(new T.SphereGeometry(.3,8,8),0xffee99,x,5.2,z-3.3)}
+const carts=TUN.map(z=>{const g=new T.Group();box(2,1,1.6,0x4a4a50,0,1,0,g);mesh(new T.DodecahedronGeometry(.7),0x8a8a86,0,1.7,0,g);g.position.set(160,0,z+2);S.add(g);return g});
+const rock=TUN.map(z=>{const m=mesh(new T.DodecahedronGeometry(1.8),0x8a8a86,186.5,1.4,z-1);return m});
+man(0xf4a020,144,13);label('Начальник шахты',144,3.3,13).scale.set(4,.75,1);box(3,3.4,3,0x7a5a3a,140,1.7,10);walls.push([140,10,1.5,1.5]);
+box(1,2.8,4,0x3b4a63,149,1.4,21);label('Шкафчик',149,3.6,21).scale.set(2.6,.6,1);walls.push([149,21,.5,2]);
+// мост к центру сдачи
+box(8,.2,18,0x8b6a45,146,.12,45);for(const s of[-4,4])for(let z=37;z<=53;z+=4){box(.3,1.3,.3,0x5a3a22,146+s,.8,z);box(.2,.2,4,0x5a3a22,146+s,1.4,z)}walls.push([142,45,.3,9],[150,45,.3,9]);
+box(14,4,4,0xc9c2b0,146,2,60);walls.push([146,60,7,2]);label('Сдача драгоценностей',146,6,58).scale.set(7,1.1,1);
+spot(144,15,'mb','Начальник',3);spot(147,21,'lock','Шкафчик',2.5);TUN.forEach((z,i)=>spot(184,z-1,'rock','Камень',3.5,{i}));spot(146,55.5,'sell','Сдача',3.5);
+let pick_=null,barrow=null,tun=0,dig=0,kg=0;
+const miner=()=>net&&acc&&acc.miner||(say('Сначала устройся у начальника шахты'),false);
+acts.mb=()=>{if(!net||!acc)return say('Работа есть только на сервере');const back=()=>acts.mb();menu('Начальник шахты: слушаю',[['Устроиться на работу',()=>dlg(['Ты: Нужны руки в шахту?','Начальник: Нужны. Ты в бригаде, кирка в шкафчике.'],()=>{acc.miner=1;keep()})],['Сколько тут платят?',()=>dlg(['Начальник: Платим за вес: 1 кг это $2000.','Начальник: Обычно выходит до килограмма, везёт редко.'],back)],['Как тут работать?',()=>dlg(['Начальник: Возьми кирку в шкафчике и иди в свой туннель.','Начальник: Долби камень, собирай ценности и вези их за мост.'],back)]])};
+acts.lock=()=>{if(!miner())return;if(barrow||pick_)return say('Сначала закончи заход');pick_=new T.Group();box(.12,1.3,.12,0x8b5a2b,0,.3,0,pick_);box(.9,.16,.16,0x777777,0,.9,0,pick_);pick_.position.set(-.55,1.3,.45);P.add(pick_);tun=R()*2|0;setMark({x:184,z:TUN[tun]-1});say(`Твой туннель: ${tun?'левый':'правый'}`)};
+acts.rock=()=>{const p=near();if(!pick_||p.i!==tun)return say('Нужна кирка и твой туннель');act('Долбишь камень',4,gems,{ok:()=>H(P.position.x-184,P.position.z-p.z)<4.5});dig=1};
+function gems(){dig=0;const r=Math.random(),tier=r<.6?0:r<.95?1:2,n=[2,3,5][tier];kg=+(tier+.1+Math.random()*.89).toFixed(3);let got=0;
+ const d=el('div');d.id='nails';d.innerHTML='<b>Собери ценности</b>';const bd=el('div');bd.style.background=['#6e6e6a','#5d6470','#75604e'][R()*3|0];
+ for(let i=0;i<n;i++){const b=el('button','💎');b.style.cssText=`font-size:30px;margin-top:${R()*50}px`;b.onclick=()=>{b.style.visibility='hidden';snd(1200,1800,.1,'sine');if(++got<n)return;d.remove();P.remove(pick_);pick_=null;
+  barrow=new T.Group();box(1.2,.6,1,0x2f5fb3,0,.95,1.5,barrow);for(const x of[-.45,.45])box(.1,.1,1.4,0x444444,x,1.1,.9,barrow);mesh(new T.TorusGeometry(.3,.12,8,14),0x151515,0,.4,2,barrow).rotation.y=1.5708;mesh(new T.DodecahedronGeometry(.4),0x6fe0ff,0,1.4,1.5,barrow);P.add(barrow);setMark({x:146,z:55.5});say(`Добыто ${kg} кг, вези на сдачу`)};bd.append(b)}d.append(bd);document.body.append(d)}
+acts.sell=()=>{if(!barrow)return say('Везти нечего');P.remove(barrow);barrow=null;wage(Math.round(kg*2000))};
+// машина Cho Cun
+const cc=carMesh(0x151515);cc.position.set(-65,0,151);const glow_=new T.Mesh(new T.PlaneGeometry(3.4,5.6),new T.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.6}));glow_.rotation.x=-1.5708;glow_.position.y=.2;cc.add(glow_);label('Машина Cho Cun',-65,3,151).scale.set(3.6,.7,1);
+spot(-65,148,'ccar','Машина Cho Cun',3);const go_to=(x,z)=>{P.position.set(x,0,z);$('menu').style.display='none';say('Приехали')};
+acts.ccar=()=>acc&&acc.q>=5?menu('Куда едем?',[['На шахту',()=>go_to(137,21)],['На стройку',()=>go_to(-72,69)]]):say('Cho Cun: сначала заработай 20 000');
+function mineTick(dt){cloudSave(dt);carts.forEach((g,i)=>g.position.x=168+Math.sin(t*.5+i*2)*13);if(!job)dig=0;
+ if(dig&&pick_){pick_.rotation.x=Math.sin(t*11)*1.1;P.arms.forEach(a=>a.rotation.x=-1.8+Math.sin(t*11)*.8)}else if(barrow)P.arms.forEach(a=>a.rotation.x=-.7)}
 $('pause').onclick=main;onresize=size;dress();size();main();requestAnimationFrame(tick);
 </script></body></html>
