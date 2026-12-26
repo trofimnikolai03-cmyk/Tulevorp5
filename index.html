@@ -169,8 +169,8 @@ function shoot(){const w=W[st.w],fist=st.w=='fist';if(job&&job.reload)return;if(
  stop();const fx=Math.sin(yaw),fz=Math.cos(yaw),p=P.position;let best,bd=fist?2.4:60;
  const o=cam.position,r=cam.getWorldDirection(new T.Vector3());if(!fist){const sp=spread();r.x+=(Math.random()-.5)*2*sp;r.y+=(Math.random()-.5)*2*sp;r.z+=(Math.random()-.5)*2*sp;r.normalize();kickBack()}const h=r.x*r.x+r.z*r.z;let end=o.clone().addScaledVector(r,r.y<0?Math.min(60,-o.y/r.y):60);for(const n of [...npcs,...Object.values(others)]){const q=n.g.position,dx=q.x-p.x,dz=q.z-p.z,d=H(dx,dz);if(d>=bd)continue;if(fist){if((dx*fx+dz*fz)/d>.5&&sees(p,q))best=n,bd=d}else{const u=((q.x-o.x)*r.x+(q.z-o.z)*r.z)/h,v=o.clone().addScaledVector(r,u);if(u>0&&dx*fx+dz*fz>0&&H(v.x-q.x,v.z-q.z)<.5&&v.y>0&&v.y<2.45&&sees(p,q))best=n,bd=d,end=v}}
  if(st.w=='rpg'){P.rotation.y=yaw;explode(end);if(net){tx({t:'f',v:[P.position.x,1.6,P.position.z,end.x,end.y,end.z]});for(const o of Object.values(others))if(H(o.g.position.x-end.x,o.g.position.z-end.z)<6)tx({t:'h',id:o.id})}hud();return}
- P.rotation.y=yaw;if(!fist){P.updateMatrixWorld(true);tracer(gun.localToWorld(V(0,-.8-w.l,0)),end)}
- if(net&&!fist)tx({t:'f',v:[p.x,1.6,p.z,end.x,end.y,end.z]});if(best){if(best.id)tx({t:'h',id:best.id});else{best.hp-=w.d;if(best.hp<=0)kill(best)}}hud()}
+ P.rotation.y=yaw;if(!fist){P.updateMatrixWorld(true);tracer(muzzle(),end)}
+ const mz=muzzle();if(net&&!fist)tx({t:'f',v:[mz.x,mz.y,mz.z,end.x,end.y,end.z]});if(best){if(best.id)tx({t:'h',id:best.id});else{best.hp-=w.d;if(best.hp<=0)kill(best)}}hud()}
 function hurt(d){snd(200,90,.15,'sawtooth');const a=Math.min(st.ar,d*.7);st.ar-=a;st.hp-=d-a;if(st.hp<=0){drop_sq();stop();if(Q)setTimeout(()=>{if(Q){say('Провал. Попробуй ещё раз');run(Q.i)}},100);st.hp=100;st.money=Math.max(0,st.money-200);st.wanted=0;if(car){car.v=0;car=null}P.visible=true;P.position.set(0,0,-25);say('Ты очнулся у больницы (−$200)')}hud()}
 // цикл
 let last=0,t=0,cd=0,pay=0,hudT=0;
@@ -530,7 +530,7 @@ function furnish(x,z){const b=(w,h,d,c,a,y,e)=>box(w,h,d,c,x+a,y,z+e);if(wood){w
  for(const[a,c]of[[-6,0xd62839],[5,0x2f5fb3]]){b(2.2,1.6,.1,0x2b2118,a,3.3,10.5);b(1.9,1.3,.1,c,a,3.3,10.42)}
  cyl(.4,.7,0xb5523b,x-9.5,.6,z-9.5);mesh(new T.IcosahedronGeometry(.8,1),0x2f8f45,x-9.5,1.6,z-9.5);mesh(new T.SphereGeometry(.45,8,8),0xfff2b0,x,4.7,z)}
 for(const x of[-75,0,75])furnish(x,145);for(const x of[-75,-25,25])furnish(x,195);furnish(85,195);
-const ver=el('div','Версия: 1.3.0');ver.id='ver';document.body.append(ver);
+const ver=el('div','Версия: 1.3.1');ver.id='ver';document.body.append(ver);
 // ===== двери, интерьеры, новый персонаж =====
 const tiles=(a,b)=>tex(64,64,g=>{g.fillStyle=a;g.fillRect(0,0,64,64);g.fillStyle=b;g.fillRect(0,0,32,32);g.fillRect(32,32,32,32)});
 const doors=[];
@@ -602,7 +602,9 @@ function bend(g,dt){if(!g.legs||!g.legs[0].kn)return;const s=Math.abs(g.legs[0].
  const m=g.body;if(m){m.position.y=.12+(run?Math.abs(Math.cos(t*9))*.09:br*.4);m.rotation.z=run?Math.sin(t*9)*.035:0;m.rotation.x=run?.09:br*.3;m.rotation.y=run?Math.sin(t*9)*.07:0}}
 function joints(g,m){const q=m.parts;g.body=m;g.legs=[q.l0,q.l1];g.arms=[q.a0,q.a1];for(const i of[0,1])for(const[a,b,key]of[[q['l'+i],q['k'+i],'kn'],[q['a'+i],q['e'+i],'el']]){a.add(b);b.position.sub(a.position);a[key]=b}}
 let ab=0;
-function camFollow(p,ins,dt){ab+=((aim?1:0)-ab)*Math.min(1,dt*9);const base=car||seat?11:ins?5:6.5,dist=base+(3.2-base)*ab,e=ins?pitch+.55*(1-ab):pitch,fx=Math.sin(yaw),fz=Math.cos(yaw),off=.35+.8*ab,ox=-fz*off,oz=fx*off;
+function handPose(){const a=P.arms[1];if(!a)return;if(sip>0&&bottle){const k=Math.min(1,(3-sip)*2);a.rotation.x=-1*k;a.el&&(a.el.rotation.x=-1.85*k);bottle.rotation.x=-1.25*k}else if(firing&&st.w!='fist'){a.rotation.x=-1.57;a.el&&(a.el.rotation.x=0)}}
+function muzzle(){const y=P.rotation.y,len={deagle:1.25,ak:1.95,m4:1.95,rpg:2.1}[st.w]||1.2,fx=Math.sin(y),fz=Math.cos(y);return V(P.position.x+fx*len-fz*.27,P.position.y+1.92,P.position.z+fz*len+fx*.27)}
+function camFollow(p,ins,dt){handPose();ab+=((aim?1:0)-ab)*Math.min(1,dt*9);const base=car||seat?11:ins?5:6.5,dist=base+(3.2-base)*ab,e=ins?pitch+.55*(1-ab):pitch,fx=Math.sin(yaw),fz=Math.cos(yaw),off=.35+.8*ab,ox=-fz*off,oz=fx*off;
  let k=Math.cos(e)*dist;while((!ins||ab>.5)&&k>1&&hit(p.x-fx*k,p.z-fz*k,.3))k-=.5;const y=p.y+Math.max(.7,2.2+Math.sin(e)*dist);
  cam.position.set(p.x-fx*k+ox,y,p.z-fz*k+oz);cam.lookAt(p.x+ox,y-Math.tan(e)*k,p.z+oz)}
 // кража ящика у псов
@@ -739,7 +741,7 @@ function kickBack(){const v={deagle:.05,ak:.016,m4:.012,rpg:.09}[st.w]||0;pitch=
 // пиво
 const bag=()=>acc||st;let drunk=0,sip=0,bottle=null;
 function drink(){const b=bag();if(sip>0)return;if(!(b.beer>0))return say('Пива нет, купи в баре');b.beer--;acc&&keep();sipStart()}
-function sipStart(){sip=3;bottle=new T.Group();cyl(.09,.38,0x6b3f12,0,0,0,bottle);cyl(.035,.18,0x6b3f12,0,.27,0,bottle);cyl(.093,.14,0xf4e9c0,0,-.02,0,bottle);bottle.position.set(-.3,1.55,.45);P.add(bottle);st.w='fist';hold();say('Пьёшь пиво')}
+function sipStart(){sip=3;bottle=new T.Group();cyl(.09,.38,0x6b3f12,0,0,0,bottle);cyl(.035,.18,0x6b3f12,0,.27,0,bottle);cyl(.093,.14,0xf4e9c0,0,-.02,0,bottle);bottle.position.set(-.12,2.14,.5);P.add(bottle);st.w='fist';hold();say('Пьёшь пиво')}
 acts.bar=()=>menu('Бармен: что будешь?',[['Налить здесь $50',()=>buy(50,()=>{$('menu').style.display='none';sipStart()})],['Бутылка с собой $80',()=>buy(80,()=>{const b=bag();b.beer=(b.beer||0)+1;acc&&keep();say('Бутылка в колесе оружия')})]]);
 WP.beer=[195,-135];
 // диалоги с камерой
@@ -752,7 +754,9 @@ function talkCam(){if(mode!='play')return endTalk();const p=P.position,[x,z]=tal
  cam.position.set(a[0]+dx/d*3.2+dz/d*1.1,y+2.5,a[1]+dz/d*3.2-dx/d*1.1);cam.lookAt(a[0],y+1.9,a[1]);P.rotation.y=Math.atan2(x-p.x,z-p.z);fov(50)}
 function quitJob(){acc.job=null;keep();dress();$('menu').style.display='none';say('Смена окончена, ты переоделся')}
 function lifeTick(dt){if(recoil>0){const r=Math.min(recoil,dt*.12);pitch=Math.min(.5,pitch+r);recoil-=r}
- if(sip>0){sip-=dt;const a=P.arms[1];a.rotation.x=-1.9-Math.sin(Math.min(1,3-sip)*3)*.3;a.el&&(a.el.rotation.x=-.9);bottle.rotation.x=-Math.min(1.4,(3-sip))*.9;if(sip<=0){P.remove(bottle);st.hp=Math.min(100,st.hp+10);drunk=25;hud()}}
+ if(sip>0){sip-=dt;if(sip<=0){P.remove(bottle);st.hp=Math.min(100,st.hp+10);drunk=25;hud()}}
  if(drunk>0){drunk-=dt;yaw+=Math.sin(t*1.7)*dt*.12}}
+// весь экран: включается по нажатию
+addEventListener('pointerup',()=>{const d=document.documentElement;if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})});
 $('pause').onclick=main;onresize=size;dress();size();main();requestAnimationFrame(tick);
 </script></body></html>
