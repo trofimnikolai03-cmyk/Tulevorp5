@@ -17,9 +17,34 @@ async function api(b){const nick=String(b.nick||'').replace(/[<>]/g,'').trim().s
   return data&&await dbSet(key,a,true)?{data}:{err:'Такой игрок уже есть, нажми «Войти»'}}
  if(!a)return{err:'Нет такого игрока',none:1};
  if(hash(pass,a.salt)!==a.hash){t.n++;return{err:'Неверный пароль'}}
+ if(b.act=='bank'||b.act=='org'){const run=lock.then(async()=>game(b,await dbGet(key),key));lock=run.catch(()=>{});return run}
  if(b.act=='save'&&data){a.data=data;await dbSet(key,a)}
  return{data:a.data}}
 function post(req,res){let body='';req.on('data',d=>{body+=d;if(body.length>4000)req.destroy()});req.on('end',async()=>{let out;try{out=await api(JSON.parse(body))}catch(e){console.log('api',e.message);out={err:'Ошибка сервера'}}res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(out))})}
+// ===== банк и организации =====
+let lock=Promise.resolve(),orgs={};
+const rec=async k=>await dbGet(k),put=(k,v)=>dbSet(k,v);
+dbGet('#org').then(o=>orgs=o||{}).catch(()=>{});
+const nextCard=async()=>{let n;if(UP)n=await redis(['INCR','cardseq']);else n=mem['#seq']=(mem['#seq']||0)+1;return String(n).padStart(4,'0')};
+const view=(no,c)=>({card:no,bal:c.bal,log:c.log});
+async function game(b,a,key){const me=String(b.nick).trim();
+ if(b.act=='org'){const dir=(process.env.DIRECTOR||'').trim().toLowerCase();
+  if(b.sub=='set'){if(key!==dir)return{err:'Только директор может назначать'};const t=String(b.target||'').trim(),r=+b.rank;if(!await dbGet(t.toLowerCase()))return{err:'Нет такого игрока'};
+   if(r&&Object.values(orgs).filter(x=>x==r).length>=({2:2,3:4}[r]||99))return{err:'Мест на это звание нет'};
+   const k=Object.keys(orgs).find(n=>n.toLowerCase()==t.toLowerCase())||t;if(r>=2&&r<=4)orgs[k]=r;else delete orgs[k];await put('#org',orgs)}
+  return{orgs,director:process.env.DIRECTOR||'',boss:key===dir}}
+ const pin=String(b.pin||'');let no=a.card;
+ if(b.sub=='has')return{card:no||null};
+ if(!/^\d{4}$/.test(pin))return{err:'Пин-код это 4 цифры'};
+ if(b.sub=='new'){if(no)return{err:'Карта уже есть: '+no};no=await nextCard();const salt=crypto.randomBytes(8).toString('hex'),c={owner:me,salt,pin:hash(pin,salt),bal:0,log:[]};await put('#'+no,c);a.card=no;await put(key,a);return view(no,c)}
+ const c=no&&await rec('#'+no);if(!c)return{err:'Нет карты'};
+ const t=tries['pin'+no]=tries['pin'+no]&&Date.now()-tries['pin'+no].at<60000?tries['pin'+no]:{n:0,at:Date.now()};
+ if(t.n>=5)return{err:'Карта заблокирована на минуту'};if(hash(pin,c.salt)!==c.pin){t.n++;return{err:'Неверный пин-код'}}
+ const sum=Math.floor(+b.sum||0),got=sum-Math.round(sum*.03),add=(x,e)=>{x.log.unshift(e);x.log.length=Math.min(x.log.length,15)};
+ if(b.sub=='dep'){if(sum<1000||sum>1e7)return{err:'Минимум $1000'};c.bal+=got;add(c,{t:'dep',sum:got});await put('#'+no,c)}
+ if(b.sub=='send'){const to=String(b.to||'').padStart(4,'0'),d=to!==no&&await rec('#'+to);if(!d)return{err:'Нет такой карты'};if(sum<1||sum>c.bal)return{err:'Не хватает денег на счёте'};
+  c.bal-=sum;d.bal+=got;add(c,{t:'out',sum,who:to+' '+d.owner});add(d,{t:'in',sum:got,who:no+' '+c.owner});await put('#'+no,c);await put('#'+to,d)}
+ return view(no,c)}
 const players=new Map();let nextId=1;
 const srv=http.createServer((req,res)=>{
  if(req.method=='POST'&&req.url=='/api')return post(req,res);
@@ -38,7 +63,7 @@ const hp=(p,dead)=>send(p,{t:'hp',hp:Math.round(p.hp),ar:Math.round(p.ar),dead})
 function look(l={}){const col=v=>/^#[0-9a-f]{6}$/i.test(v)?v:Number.isInteger(v)?v&0xffffff:0x2b4575;
  return{shirt:col(l.shirt),pants:col(l.pants),skin:col(l.skin),hair:+l.hair||0,fem:+l.fem||0}}
 function onMsg(p,m){
- if(m.t=='j'){if(p.id||players.size>=MAX)return p.sock.end();p.id=nextId++;p.n=String(m.n||'').replace(/[<>]/g,'').slice(0,25)||'Игрок '+p.id;p.look=look(m.look);
+ if(m.t=='j'){if(p.id||players.size>=MAX)return p.sock.end();p.id=nextId++;p.n=String(m.n||'').replace(/[<>\[\]]/g,'').slice(0,25)||'Игрок '+p.id;if(orgs[p.n]||p.n===(process.env.DIRECTOR||'').trim())p.n='[GOS] '+p.n;p.look=look(m.look);
   send(p,{t:'hi',id:p.id,players:[...players.values()].map(pub)});all({t:'in',p:pub(p)});players.set(p.id,p);return}
  if(!p.id)return;
  if(m.t=='s'){p.x=num(m.x,-130,200);p.z=num(m.z,-160,240);p.r=num(m.r,-1e4,1e4);p.w=DMG[m.w]?m.w:'fist';
