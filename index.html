@@ -276,7 +276,7 @@ function onMsg(m){if(m.t=='hi'){myId=m.id;npcs.forEach(n=>S.remove(n.g));npcs.le
 function online(){const auto=location.host.endsWith('.onrender.com')?location.host:'',i=el('input','',{placeholder:'имя.onrender.com',value:cfg.srv||auto}),info=el('div','Впиши адрес сервера');
  page('menu','Онлайн',[info,i,btn('Подключиться',()=>{const host=i.value.trim().replace(/^\w+:\/\//,'').replace(/\/.*$/,'');if(!host)return;cfg.srv=host;save();if(net)leave();info.textContent='Подключаюсь… до минуты';
   const fail=()=>{if(net)leave();page('menu','Онлайн',[el('div','Нет связи с сервером. Проверь адрес и интернет.'),btn('Назад',online)])};
-  try{net=new WebSocket('wss://'+host)}catch(e){return fail()}net.onopen=()=>tx({t:'j',n:'Игрок',look:ch});net.onmessage=e=>onMsg(JSON.parse(e.data));net.onclose=fail}),btn('Назад',play)])}
+  try{net=new WebSocket('wss://'+host)}catch(e){return fail()}net.onopen=()=>tx({t:'j',n:acc?acc.nick:'Игрок',k:acc&&acc.pass,look:ch});net.onmessage=e=>onMsg(JSON.parse(e.data));net.onclose=fail}),btn('Назад',play)])}
 const med=acts.med;acts.med=()=>net?menu('Больница',[['Лечение $100',()=>buy(100,()=>tx({t:'heal',a:2}))]]):med();
 const STORY=[
 ['t','ПРОЛОГ\nВельгария, 1980 г.'],
@@ -532,7 +532,7 @@ function furnish(x,z){const b=(w,h,d,c,a,y,e)=>box(w,h,d,c,x+a,y,z+e);if(wood){w
  for(const[a,c]of[[-6,0xd62839],[5,0x2f5fb3]]){b(2.2,1.6,.1,0x2b2118,a,3.3,10.5);b(1.9,1.3,.1,c,a,3.3,10.42)}
  cyl(.4,.7,0xb5523b,x-9.5,.6,z-9.5);mesh(new T.IcosahedronGeometry(.8,1),0x2f8f45,x-9.5,1.6,z-9.5);mesh(new T.SphereGeometry(.45,8,8),0xfff2b0,x,4.7,z)}
 for(const x of[-75,0,75])furnish(x,145);for(const x of[-75,-25,25])furnish(x,195);furnish(85,195);
-const ver=el('div','Версия: 1.4.0');ver.id='ver';document.body.append(ver);
+const ver=el('div','Версия: 1.4.1');ver.id='ver';document.body.append(ver);
 // ===== двери, интерьеры, новый персонаж =====
 const tiles=(a,b)=>tex(64,64,g=>{g.fillStyle=a;g.fillRect(0,0,64,64);g.fillStyle=b;g.fillRect(0,0,32,32);g.fillRect(32,32,32,32)});
 const doors=[];
@@ -786,12 +786,15 @@ for(const a of[-9,-6,6,9]){cyl(.45,6,0xf1ead8,px_+a,3,pz+12);walls.push([px_+a,p
 for(const a of[-11,11]){cyl(.1,8,0xaaaaaa,px_+a,4,pz+13);box(2.4,1.4,.1,a<0?0x1f3f8f:0xb52b27,px_+a+1.3,7.2,pz+13)}
 box(5,1.2,1.2,0x23345c,px_+6,.8,pz-5);solid(px_+6,pz-5,2.5,.6);const off=copMan();off.position.set(px_+6,0,pz-7);label('Приёмная GOS',px_+6,3.4,pz-7).scale.set(4,.75,1);spot(px_+6,pz-3.2,'gos','Приёмная',2.6);WHO['Офицер']=[px_+6,pz-7];
 const RANK={2:'Зам директора',3:'Старший офицер',4:'Офицер'};
-acts.gos=async()=>{const o=online_()?await req({act:'org'}):{};const list=()=>panel('LAPD [GOS]',[el('div','Директор: '+(o.director||'не назначен')),...Object.entries(o.orgs||{}).sort((a,b)=>a[1]-b[1]).map(([n,r])=>el('div',RANK[r]+': '+n))]);
- menu('Приёмная',[['Как попасть сюда?',()=>dlg(['Ты: Как попасть сюда?','Офицер: Набор проводят раз в 2 часа.','Офицер: Приходи в департамент, тебя примет директор.'])],['Состав',()=>{$('menu').style.display='none';list()}],
- ...(o.boss?[['Назначить',()=>{$('menu').style.display='none';const n=el('input'),r=el('select');n.placeholder='Имя Фамилия';for(const[v,t_]of[[4,'Офицер'],[3,'Старший'],[2,'Зам'],[0,'Уволить']]){const q=el('option',t_);q.value=v;r.append(q)}panel('Назначение',[n,r,btn('Готово',async()=>{const q=await req({act:'org',sub:'set',target:n.value,rank:r.value});say(q.err||'Готово (тег после перезахода)');if(!q.err)shut()})])}]]:[])])};
-// трамплины
-const RAMPS=[[-63,40,0],[63,-40,0],[20,-63,1],[21,80,0]];for(const[x,z,h]of RAMPS){const m=box(h?3.5:5,.3,h?5:3.5,0xf4c430,x,.35,z);m.rotation[h?'z':'x']=h?.16:-.16}
-function carTick(dt){if(car){const g=car.g;car.heat=0;g.rotation.order='YXZ';if(!car.y&&Math.abs(car.v)>8&&RAMPS.some(([x,z])=>H(g.position.x-x,g.position.z-z)<2.8)){car.vy=Math.min(11,Math.abs(car.v)*.55);car.y=.01}}
+PD.r=0;for(const o of[...S.children])if(o.isSprite&&o.position.y<8&&H(o.position.x-px_,o.position.z-pz-11)<3)S.remove(o);
+acts.gos=async()=>{if(!online_())return;const o=await req({act:'org'});if(o.err)return say(o.err);
+ const set=async(target,rank)=>{const q=await req({act:'org',sub:'set',target,rank});if(q.err)return say(q.err);Object.assign(o,q);say('Готово');list()};
+ const list=()=>panel('LAPD [GOS]',[el('div','Директор: '+(o.director||'не назначен')),...Object.entries(o.orgs).sort((a,b)=>a[1]-b[1]).map(([n,r])=>{const d=el('div',RANK[r]+': '+n+' ');if(o.boss)for(const[t_,v]of[['▲',Math.max(2,r-1)],['▼',Math.min(4,r+1)],['✕',0]]){const b=el('button',t_);b.style.cssText='width:44px;margin:2px';b.onclick=()=>set(n,v);d.append(b)}return d})]);
+ menu('Приёмная',[['Как попасть сюда?',()=>dlg(['Ты: Как попасть сюда?','Офицер: Набор проводят раз в 2 часа, следи за чатом.','Офицер: Приходи в это время, директор тебя примет.'])],['Состав',()=>{$('menu').style.display='none';list()}],
+ ...(o.boss?[['Принять на службу',()=>{$('menu').style.display='none';const n=el('input');n.placeholder='Имя Фамилия';panel('Набор',[n,btn('Принять',()=>set(n.value,4))])}]]:[])])};
+const evMsg=onMsg;onMsg=function(m){if(m.t!='ev')return evMsg(m);const d=new Date(m.at),at=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),text=m.m+(m.at?' ('+at+')':'');
+ if(m.pay){st.money+=m.pay;if(acc){acc.money=st.money;keep();cloudT=99;cloudSave(0)}hud()}say(text);evMsg({t:'c',m:text})};
+function carTick(dt){if(car){const g=car.g;car.heat=0;g.rotation.order='YXZ';}
  for(const c of cars)if(c.y>0){c.vy-=20*dt;c.y+=c.vy*dt;if(c.y<=0){c.y=0;c.v*=.85;snd(120,50,.2,'square',60,2)}c.g.position.y=c.y;c.g.rotation.x=-c.vy*.035}
  if(mode=='play')$('be').style.visibility=near()||car||seat||shop||cars.some(c=>H(c.g.position.x-P.position.x,c.g.position.z-P.position.z)<2.8)?'':'hidden'}
 addEventListener('visibilitychange',()=>{if(document.hidden&&net&&acc){packInv();keep();cloudT=99;cloudSave(0)}});

@@ -30,7 +30,8 @@ const view=(no,c)=>({card:no,bal:c.bal,log:c.log});
 async function game(b,a,key){const me=String(b.nick).trim();
  if(b.act=='org'){const dir=(process.env.DIRECTOR||'').trim().toLowerCase();
   if(b.sub=='set'){if(key!==dir)return{err:'Только директор может назначать'};const t=String(b.target||'').trim(),r=+b.rank;if(!await dbGet(t.toLowerCase()))return{err:'Нет такого игрока'};
-   if(r&&Object.values(orgs).filter(x=>x==r).length>=({2:2,3:4}[r]||99))return{err:'Мест на это звание нет'};
+   const old=Object.keys(orgs).find(n=>n.toLowerCase()==t.toLowerCase());if(r&&!old&&!naryad())return{err:'Принимать можно только во время набора'};
+   if(r&&orgs[old]!==r&&Object.values(orgs).filter(x=>x==r).length>=({2:2,3:4}[r]||99))return{err:'Мест на это звание нет'};
    const k=Object.keys(orgs).find(n=>n.toLowerCase()==t.toLowerCase())||t;if(r>=2&&r<=4)orgs[k]=r;else delete orgs[k];await put('#org',orgs)}
   return{orgs,director:process.env.DIRECTOR||'',boss:key===dir}}
  const pin=String(b.pin||'');let no=a.card;
@@ -63,7 +64,8 @@ const hp=(p,dead)=>send(p,{t:'hp',hp:Math.round(p.hp),ar:Math.round(p.ar),dead})
 function look(l={}){const col=v=>/^#[0-9a-f]{6}$/i.test(v)?v:Number.isInteger(v)?v&0xffffff:0x2b4575;
  return{shirt:col(l.shirt),pants:col(l.pants),skin:col(l.skin),hair:+l.hair||0,fem:+l.fem||0}}
 function onMsg(p,m){
- if(m.t=='j'){if(p.id||players.size>=MAX)return p.sock.end();p.id=nextId++;p.n=String(m.n||'').replace(/[<>\[\]]/g,'').slice(0,25)||'Игрок '+p.id;if(orgs[p.n]||p.n===(process.env.DIRECTOR||'').trim())p.n='[GOS] '+p.n;p.look=look(m.look);
+ if(m.t=='j'&&!p.checked){p.checked=1;const nick=String(m.n||'').trim();dbGet(nick.toLowerCase()).then(a=>{if(a&&hash(String(m.k||''),a.salt)===a.hash)p.auth=nick}).catch(()=>{}).then(()=>{if(!p.sock.destroyed)onMsg(p,m)});return}
+ if(m.t=='j'){if(p.id||players.size>=MAX)return p.sock.end();p.id=nextId++;p.n=String(m.n||'').replace(/[<>\[\]]/g,'').slice(0,25)||'Игрок '+p.id;if(p.auth&&(isDir(p.auth)||Object.keys(orgs).some(n=>n.toLowerCase()==p.auth.toLowerCase())))p.n='[GOS] '+p.n;const nx=(Math.floor(Date.now()/NAR)+1)*NAR;send(p,{t:'ev',m:naryad()?'Сейчас идёт набор в LAPD':'Следующий набор в LAPD',at:naryad()?0:nx});p.look=look(m.look);
   send(p,{t:'hi',id:p.id,players:[...players.values()].map(pub)});all({t:'in',p:pub(p)});players.set(p.id,p);return}
  if(!p.id)return;
  if(m.t=='s'){p.x=num(m.x,-130,200);p.z=num(m.z,-160,240);p.r=num(m.r,-1e4,1e4);p.w=DMG[m.w]?m.w:'fist';
@@ -96,4 +98,12 @@ srv.on('upgrade',(req,sock)=>{const key=req.headers['sec-websocket-key'];if(!key
  sock.on('close',p.bye);sock.on('end',()=>{p.bye();sock.end()});sock.on('error',()=>sock.destroy())});
 setInterval(()=>{for(const p of players.values()){if(Date.now()-p.seen>30000){p.sock.destroy();continue}
  send(p,{t:'w',p:[...players.values()].filter(q=>q!==p).map(q=>[q.id,q.x,q.z,q.r,q.c])})}},100);
+// ===== PayDay каждые 40 минут, набор в LAPD каждые 2 часа =====
+const PAY=2400000,NAR=7200000,OPEN=900000,isDir=n=>!!n&&n.toLowerCase()===(process.env.DIRECTOR||'').trim().toLowerCase();
+const naryad=()=>Date.now()%NAR<OPEN;
+let lastPay=Math.floor(Date.now()/PAY),lastNar=Math.floor(Date.now()/NAR),warned=0;
+setInterval(()=>{const now=Date.now(),pp=Math.floor(now/PAY),nn=Math.floor(now/NAR),next=(nn+1)*NAR;
+ if(pp!==lastPay){lastPay=pp;for(const p of players.values()){const sum=p.auth&&isDir(p.auth)?100000:0;send(p,{t:'ev',m:sum?'PayDay! Зарплата директора $'+sum:'PayDay!',pay:sum,at:now})}}
+ if(next-now<=600000&&warned!==nn){warned=nn;all({t:'ev',m:'Скоро набор в LAPD, приходи в департамент к',at:next})}
+ if(nn!==lastNar){lastNar=nn;all({t:'ev',m:'Набор в LAPD открыт на 15 минут',at:now})}},10000);
 srv.listen(PORT,()=>console.log('Город RP: порт '+PORT));
