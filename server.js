@@ -1,7 +1,7 @@
 // Сервер «Город RP» (TULEVO RP). Запуск: node server.js (библиотеки не нужны)
 const http=require('http'),crypto=require('crypto'),fs=require('fs'),path=require('path');
 const PORT=process.env.PORT||3000,MAX=32;
-const DMG={fist:[20,400,3.5],deagle:[50,400,80],ak:[28,100,80],m4:[24,80,80],rpg:[220,1500,200]}; // урон, пауза мс, дальность
+const DMG={fist:[20,400,3.5],deagle:[25,400,80],ak:[10,100,80],m4:[10,80,80],rpg:[220,1500,200]}; // урон, пауза мс, дальность
 // ===== аккаунты: Upstash Redis (если заданы переменные), иначе файл =====
 const UP=process.env.UPSTASH_REDIS_REST_URL,TK=process.env.UPSTASH_REDIS_REST_TOKEN,FILE=path.join(__dirname,'accounts.json');
 let mem={};try{mem=JSON.parse(fs.readFileSync(FILE))}catch(e){}
@@ -50,7 +50,7 @@ function onMsg(p,m){
   if(!q||q===p||Math.hypot(p.x-q.x,p.z-q.z)>range)return;
   // гранатомёт задевает нескольких одним взрывом, поэтому пауза считается отдельно для каждой цели
   const key=p.w=='rpg'?q.id:0;if(now-(p.last[key]||0)<cd*.8)return;p.last[key]=now;
-  const a=Math.min(q.ar,d*.7);q.ar-=a;q.hp-=d-a;const dead=q.hp<=0;
+  const a=Math.min(q.ar,d);q.ar-=a;q.hp-=d-a;const dead=q.hp<=0;
   if(dead){q.hp=100;q.ar=0;q.x=0;q.z=-25;all({t:'c',m:p.n+' убил '+q.n})}
   hp(q,dead)}}
 srv.on('upgrade',(req,sock)=>{const key=req.headers['sec-websocket-key'];if(!key)return sock.destroy();
