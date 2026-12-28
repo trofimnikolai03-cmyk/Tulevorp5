@@ -20,7 +20,7 @@ async function api(b){const nick=String(b.nick||'').replace(/[<>]/g,'').trim().s
  if(b.act=='bank'||b.act=='org'){const run=lock.then(async()=>game(b,await dbGet(key),key));lock=run.catch(()=>{});return run}
  if(b.act=='save'&&data){a.data=data;await dbSet(key,a)}
  return{data:a.data}}
-function post(req,res){let body='';req.on('data',d=>{body+=d;if(body.length>4000)req.destroy()});req.on('end',async()=>{let out;try{out=await api(JSON.parse(body))}catch(e){console.log('api',e.message);out={err:'Ошибка сервера'}}res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(out))})}
+function post(req,res){let body='';req.on('data',d=>{body+=d;if(body.length>4000)req.destroy()});req.on('end',async()=>{let out;try{out=await api(JSON.parse(body))}catch(e){console.log('api',e.message);out={err:'Ошибка сервера'}}res.writeHead(200,{'content-type':'application/json','access-control-allow-origin':'*'});res.end(JSON.stringify(out))})}
 // ===== банк и организации =====
 let lock=Promise.resolve(),orgs={};
 const rec=async k=>await dbGet(k),put=(k,v)=>dbSet(k,v);
