@@ -55,6 +55,7 @@ d.textContent=window.THREE?'Ошибка игры: '+e.message+' (строка '
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script id="fb">if(!window.THREE)document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
 <script>
+const HOST=/onrender\.com$/.test(location.hostname)?location.host:'tulevorp5-1.onrender.com';
 const T=THREE,$=id=>document.getElementById(id),R=Math.random,H=Math.hypot;
 const S=new T.Scene();S.background=new T.Color(0x8ec5e8);S.fog=new T.Fog(0x8ec5e8,70,190);
 const cam=new T.PerspectiveCamera(65,1,.1,300),ren=new T.WebGLRenderer({antialias:true});
@@ -273,7 +274,7 @@ function onMsg(m){if(m.t=='hi'){myId=m.id;npcs.forEach(n=>S.remove(n.g));npcs.le
  if(m.t=='w')for(const[id,x,z,r,c]of m.p){const o=others[id];if(o)Object.assign(o,{x,z,r,c})}
  if(m.t=='f'){const[a,b,c,d,e,f]=m.v;tracer(V(a,b,c),V(d,e,f));if(H(a-P.position.x,c-P.position.z)<40)snd(520,90,.14,'sine',180,.5)}
  if(m.t=='hp'){if(m.hp<st.hp)snd(200,90,.15,'sawtooth');st.hp=m.hp;st.ar=m.ar;if(m.dead){stop();car=null;seat=null;aim=false;P.visible=true;P.position.set(0,0,-25);say('Тебя убили. Ты у больницы')}hud()}}
-function online(){const auto=location.host.endsWith('.onrender.com')?location.host:'',i=el('input','',{placeholder:'имя.onrender.com',value:cfg.srv||auto}),info=el('div','Впиши адрес сервера');
+function online(){const auto=HOST.endsWith('.onrender.com')?HOST:'',i=el('input','',{placeholder:'имя.onrender.com',value:cfg.srv||auto}),info=el('div','Впиши адрес сервера');
  page('menu','Онлайн',[info,i,btn('Подключиться',()=>{const host=i.value.trim().replace(/^\w+:\/\//,'').replace(/\/.*$/,'');if(!host)return;cfg.srv=host;save();if(net)leave();info.textContent='Подключаюсь… до минуты';
   const fail=()=>{if(net)leave();page('menu','Онлайн',[el('div','Нет связи с сервером. Проверь адрес и интернет.'),btn('Назад',online)])};
   try{net=new WebSocket('wss://'+host)}catch(e){return fail()}net.onopen=()=>tx({t:'j',n:acc?acc.nick:'Игрок',k:acc&&acc.pass,look:ch});net.onmessage=e=>onMsg(JSON.parse(e.data));net.onclose=fail}),btn('Назад',play)])}
@@ -532,7 +533,7 @@ function furnish(x,z){const b=(w,h,d,c,a,y,e)=>box(w,h,d,c,x+a,y,z+e);if(wood){w
  for(const[a,c]of[[-6,0xd62839],[5,0x2f5fb3]]){b(2.2,1.6,.1,0x2b2118,a,3.3,10.5);b(1.9,1.3,.1,c,a,3.3,10.42)}
  cyl(.4,.7,0xb5523b,x-9.5,.6,z-9.5);mesh(new T.IcosahedronGeometry(.8,1),0x2f8f45,x-9.5,1.6,z-9.5);mesh(new T.SphereGeometry(.45,8,8),0xfff2b0,x,4.7,z)}
 for(const x of[-75,0,75])furnish(x,145);for(const x of[-75,-25,25])furnish(x,195);furnish(85,195);
-const ver=el('div','Версия: 1.4.1');ver.id='ver';document.body.append(ver);
+const ver=el('div','Версия: 1.4.2');ver.id='ver';document.body.append(ver);
 // ===== двери, интерьеры, новый персонаж =====
 const tiles=(a,b)=>tex(64,64,g=>{g.fillStyle=a;g.fillRect(0,0,64,64);g.fillStyle=b;g.fillRect(0,0,32,32);g.fillRect(32,32,32,32)});
 const doors=[];
@@ -691,8 +692,8 @@ let saveT=0;function onlineTick(dt){if(load){P.arms.forEach(a=>a.rotation.x=-1.2
  if((saveT+=dt)>2){saveT=0;packInv();keep()}
  if(rented&&Date.now()>until&&car!==rented){cars.splice(cars.indexOf(rented),1);S.remove(rented.g);rented=null;say('Аренда закончилась')}}
 // ===== облачные аккаунты =====
-const ONWEB=!!location.host;let sent='',cloudT=0;
-const api=async(act,a)=>{const{nick,pass,...data}=a;try{return await(await fetch('/api',{method:'POST',body:JSON.stringify({act,nick,pass,data})})).json()}catch(e){return{err:'Нет связи с сервером'}}};
+const ONWEB=!!HOST;let sent='',cloudT=0;
+const api=async(act,a)=>{const{nick,pass,...data}=a;try{return await(await fetch('https://'+HOST+'/api',{method:'POST',body:JSON.stringify({act,nick,pass,data})})).json()}catch(e){return{err:'Нет связи с сервером'}}};
 async function cloudAuth(login,nick,pass,local){if(!ONWEB)return null;
  if(!login)return api('reg',{...local,nick,pass});
  let r=await api('login',{nick,pass});if(r.none&&local&&local.pass===pass)r=await api('reg',local);return r}
@@ -768,8 +769,8 @@ try{const d=JSON.parse(localStorage.getItem('tulevo_opt'));if(d)cfg.dmg=d.dmg}ca
 const bx=el('div');bx.id='bank';document.body.append(bx);
 const shut=()=>bx.style.display='none';
 function panel(title,nodes){bx.innerHTML='';bx.style.display='flex';bx.append(el('h3',title),...nodes,btn('Выйти',shut))}
-const req=async o=>{try{return await(await fetch('/api',{method:'POST',body:JSON.stringify({nick:acc.nick,pass:acc.pass,...o})})).json()}catch(e){return{err:'Банк работает только на сервере'}}};
-const online_=()=>net&&acc&&location.host||(say('Только на сервере'),false);
+const req=async o=>{try{return await(await fetch('https://'+HOST+'/api',{method:'POST',body:JSON.stringify({nick:acc.nick,pass:acc.pass,...o})})).json()}catch(e){return{err:'Банк работает только на сервере'}}};
+const online_=()=>net&&acc&&HOST||(say('Только на сервере'),false);
 function keypad(title,done){let v='';const o=el('div','○○○○'),g=el('div');g.className='pad';for(const k of[1,2,3,4,5,6,7,8,9,'⌫',0,'OK']){const b=el('button',String(k));b.onclick=()=>{snd(k=='OK'?1400:700+(+k||0)*60,k=='OK'?1500:700+(+k||0)*60,.09,'square');if(k=='OK'){if(v.length==4)done(v);return}v=k=='⌫'?v.slice(0,-1):(v+k).slice(0,4);o.textContent='●'.repeat(v.length)+'○'.repeat(4-v.length)};g.append(b)}panel(title,[o,g])}
 const num=h=>{const i=el('input');i.type='number';i.inputMode='numeric';i.placeholder=h;return i};
 function bankMenu(pin,r){const call=async(sub,x)=>{const q=await req({act:'bank',sub,pin,...x});if(q.err)say(q.err);return q};
