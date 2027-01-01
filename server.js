@@ -63,6 +63,15 @@ const pub=p=>({id:p.id,n:p.n,look:p.look});
 const hp=(p,dead)=>send(p,{t:'hp',hp:Math.round(p.hp),ar:Math.round(p.ar),dead});
 function look(l={}){const col=v=>/^#[0-9a-f]{6}$/i.test(v)?v:Number.isInteger(v)?v&0xffffff:0x2b4575;
  return{shirt:col(l.shirt),pants:col(l.pants),skin:col(l.skin),hair:+l.hair||0,fem:+l.fem||0}}
+// розыгрыши: админ пишет в чат /розыгрыш 50000, игроки отвечают +
+let raffle=null;
+function chat(p,s){const admin=p.auth&&p.auth.toLowerCase()===(process.env.ADMIN||process.env.DIRECTOR||'').trim().toLowerCase();
+ if(s.startsWith('/розыгрыш')){if(!admin){send(p,{t:'c',m:'Розыгрыш может запускать только админ'});return true}const sum=Math.floor(+s.split(' ')[1]);
+  if(raffle||!(sum>0&&sum<=10000000)){send(p,{t:'c',m:raffle?'Розыгрыш уже идёт':'Пиши так: /розыгрыш 50000'});return true}
+  raffle={sum,ids:new Set(),by:p.id};all({t:'ev',m:'РОЗЫГРЫШ $'+sum+'! Напиши + в чат за 60 секунд',at:0});
+  setTimeout(()=>{const list=[...raffle.ids].map(i=>players.get(i)).filter(Boolean),w=list[Math.random()*list.length|0];
+   if(!w)all({t:'ev',m:'Розыгрыш: участников нет',at:0});else for(const q of players.values())send(q,{t:'ev',m:'Победил '+w.n+': $'+sum,at:0,pay:q===w?sum:0});raffle=null},60000);return true}
+ if(s==='+'&&raffle&&p.id!==raffle.by)raffle.ids.add(p.id);return false}
 function onMsg(p,m){
  if(m.t=='j'&&!p.checked){p.checked=1;const nick=String(m.n||'').trim();dbGet(nick.toLowerCase()).then(a=>{if(a&&hash(String(m.k||''),a.salt)===a.hash)p.auth=nick}).catch(()=>{}).then(()=>{if(!p.sock.destroyed)onMsg(p,m)});return}
  if(m.t=='j'){if(p.id||players.size>=MAX)return p.sock.end();p.id=nextId++;p.n=String(m.n||'').replace(/[<>\[\]]/g,'').slice(0,25)||'Игрок '+p.id;if(p.auth&&(isDir(p.auth)||Object.keys(orgs).some(n=>n.toLowerCase()==p.auth.toLowerCase())))p.n='[GOS] '+p.n;const nx=(Math.floor(Date.now()/NAR)+1)*NAR;send(p,{t:'ev',m:naryad()?'Сейчас идёт набор в LAPD':'Следующий набор в LAPD',at:naryad()?0:nx});p.look=look(m.look);
@@ -71,7 +80,7 @@ function onMsg(p,m){
  if(m.t=='s'){p.x=num(m.x,-130,200);p.z=num(m.z,-160,240);p.r=num(m.r,-1e4,1e4);p.w=DMG[m.w]?m.w:'fist';
   p.c=typeof m.c=='number'||m.c=='cop'?m.c:0}
  if(m.t=='f'&&Array.isArray(m.v)&&m.v.length==6)all({t:'f',v:m.v.map(v=>num(v,-500,500))},p);
- if(m.t=='c'){const s=String(m.m||'').trim().slice(0,120);if(s)all({t:'c',m:p.n+': '+s})}
+ if(m.t=='c'){const s=String(m.m||'').trim().slice(0,120);if(chat(p,s))return;if(s)all({t:'c',m:p.n+': '+s})}
  if(m.t=='heal'){if(m.a==1)p.ar=Math.min(100,p.ar+50);else p.hp=m.a==2?100:Math.min(100,p.hp+50);hp(p)}
  if(m.t=='h'){const q=players.get(+m.id),[d,cd,range]=DMG[p.w],now=Date.now();
   if(!q||q===p||Math.hypot(p.x-q.x,p.z-q.z)>range)return;

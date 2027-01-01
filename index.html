@@ -109,8 +109,8 @@ function human(shirt,pants,skin=0xe0ac86,hs=0,fem=false){if(READY)return lodMan(
  S.add(g);return g}
 const walk=(g,t,on)=>{const a=on?Math.sin(t*9)*.7:0;g.legs[0].rotation.x=a;g.legs[1].rotation.x=-a;g.arms[0].rotation.x=-a;g.arms[1].rotation.x=a};
 const P=human(0x222831,0x2b4575);P.position.set(21,0,10);
-const W={fist:{n:'Кулаки',d:20,cd:.45},deagle:{n:'Револьвер',d:25,cd:.5,l:.45,p:500},ak:{n:'АК-47',d:10,cd:.13,l:1,p:1500},m4:{n:'М4',d:10,cd:.1,l:1.05,p:50000}};
-let st={hp:100,ar:50,money:500,have:['fist','deagle'],w:'deagle',ammo:{deagle:35,ak:0,m4:0},syr:2,plate:1,org:'Гражданин',wanted:0},gun;
+const W={fist:{n:'Кулаки',d:20,cd:.45},deagle:{n:'Револьвер',d:25,cd:.5,l:.45,p:5000},ak:{n:'АК-47',d:10,cd:.13,l:1,p:1500},m4:{n:'М4',d:10,cd:.1,l:1.05,p:50000}};
+let st={hp:100,ar:50,money:500,have:['fist'],w:'fist',ammo:{deagle:0,ak:0,m4:0},syr:2,plate:1,org:'Гражданин',wanted:0},gun;
 const mag=w=>MAG[w]+((w=='ak'||w=='m4')&&st.att&&st.att[w]&&st.att[w].m?10:0),MAG={deagle:6,ak:30,m4:30},clip=w=>{st.clip=st.clip||{};return st.clip[w]=Math.min(st.clip[w]??mag(w),st.ammo[w])};
 var READY,TG={};
 function hold(){if(gun&&gun.parent)gun.parent.remove(gun);gun=new T.Group();if(READY&&st.w=='rpg'){box(.3,1.6,.3,0x3f5a32,0,-1.1,.1,gun);box(.42,.3,.42,0x222222,0,-1.95,.1,gun)}else if(READY&&W[st.w].l){const m=model({deagle:'rev',ak:'ak',m4:'m4'}[st.w],st.w=='deagle'?.75:1.55,gun);m.position.set(-.08,-.86,.02)}const el_=P.arms[1].el;if(el_){gun.position.set(-el_.position.x,-el_.position.y,-el_.position.z);el_.add(gun)}else P.arms[1].add(gun)}
@@ -533,7 +533,7 @@ function furnish(x,z){const b=(w,h,d,c,a,y,e)=>box(w,h,d,c,x+a,y,z+e);if(wood){w
  for(const[a,c]of[[-6,0xd62839],[5,0x2f5fb3]]){b(2.2,1.6,.1,0x2b2118,a,3.3,10.5);b(1.9,1.3,.1,c,a,3.3,10.42)}
  cyl(.4,.7,0xb5523b,x-9.5,.6,z-9.5);mesh(new T.IcosahedronGeometry(.8,1),0x2f8f45,x-9.5,1.6,z-9.5);mesh(new T.SphereGeometry(.45,8,8),0xfff2b0,x,4.7,z)}
 for(const x of[-75,0,75])furnish(x,145);for(const x of[-75,-25,25])furnish(x,195);furnish(85,195);
-const ver=el('div','Версия: 1.4.2');ver.id='ver';document.body.append(ver);
+const ver=el('div','Версия: 1.5.0');ver.id='ver';document.body.append(ver);
 // ===== двери, интерьеры, новый персонаж =====
 const tiles=(a,b)=>tex(64,64,g=>{g.fillStyle=a;g.fillRect(0,0,64,64);g.fillStyle=b;g.fillRect(0,0,32,32);g.fillRect(32,32,32,32)});
 const doors=[];
@@ -680,13 +680,13 @@ acts.rent=()=>menu('Аренда машины',[[15,200],[60,600]].map(([m,pr])=
 man(0xf4a020,-72,73);label('Прораб стройки',-72,3.3,73).scale.set(4,.75,1);spot(-72,72,'jb','Прораб',3);spot(-95,75,'cem','Мешки',3);spot(-72,96,'plk','Бруски',3);spot(-90,89,'drop','Склад стройки',3);spot(-75,89,'nail','Гвозди',3);
 const wage=n=>{st.money+=n;acc.earn+=n;acc.money=st.money;keep();say('+$'+n);hud();goal()};
 const jobOk=()=>net&&acc&&acc.job=='b'||(say('Сначала устройся у прораба на сервере'),false);
-acts.jb=()=>{if(!net||!acc)return say('Работа есть только на сервере');const back=()=>acts.jb();menu('Прораб: чего хотел?',[...(acc.job=='b'?[['Завершить работу',quitJob]]:[]),['Устроиться на работу',()=>dlg(['Ты: Возьмите меня на работу.','Прораб: Бери каску, ты принят.'],()=>{acc.job='b';keep();dress()})],['Сколько тут платят?',()=>dlg(['Прораб: За смену выходит 5–10 тысяч.','Прораб: Мешок $800, брус $1000, гвозди $5000.'],back)],['Как тут работать?',()=>dlg(['Прораб: Мешки и брусья носи на склад.','Прораб: Гвозди забивай раз в 20 минут.'],back)]])};
+acts.jb=()=>{if(!net||!acc)return say('Работа есть только на сервере');const back=()=>acts.jb();menu('Прораб: чего хотел?',[...(acc.job=='b'?[['Завершить работу',quitJob]]:[]),['Устроиться на работу',()=>dlg(['Ты: Возьмите меня на работу.','Прораб: Бери каску, ты принят.'],()=>{acc.job='b';keep();dress()})],['Сколько тут платят?',()=>dlg(['Прораб: За смену выходит 3–5 тысяч.','Прораб: Мешок $500, брус $600, гвозди $3000.'],back)],['Как тут работать?',()=>dlg(['Прораб: Мешки и брусья носи на склад.','Прораб: Гвозди забивай раз в 20 минут.'],back)]])};
 let load=null;const drop_=()=>{if(load){P.remove(load.m);load=null}};
 const take=(n,w,d,col)=>()=>{if(!jobOk()||load)return;act('Беру '+n,1,()=>{load={w,m:box(d,.45,.6,col,0,1.5,.65,P)};setMark({x:-90,z:89});say('Неси на склад стройки')})};
-acts.cem=take('мешок',800,.9,0x9a9a92);acts.plk=take('брус',1000,2.2,0xc89b5b);
+acts.cem=take('мешок',500,.9,0x9a9a92);acts.plk=take('брус',600,2.2,0xc89b5b);
 acts.drop=()=>{if(!load)return say('Нести нечего');const w=load.w;drop_();wage(w)};
 acts.nail=()=>{if(!jobOk())return;const left=acc.nail+1200000-Date.now();if(left>0)return say('Гвозди будут через '+Math.ceil(left/60000)+' мин');const d=el('div');d.id='nails';d.innerHTML='<b>Забей 6 гвоздей</b>';const bd=el('div');let done=0;
- for(let i=0;i<6;i++){const n=el('button');n.innerHTML='<i></i>';let h=0;n.onclick=()=>{if(h>=3)return;n.firstChild.style.height=(40-13*++h)+'px';snd(900,200,.08,'square');if(h==3&&++done==6){d.remove();acc.nail=Date.now();wage(5000)}};bd.append(n)}const x=el('button','Выйти');x.onclick=()=>d.remove();d.append(bd,x);document.body.append(d)};
+ for(let i=0;i<6;i++){const n=el('button');n.innerHTML='<i></i>';let h=0;n.onclick=()=>{if(h>=3)return;n.firstChild.style.height=(40-13*++h)+'px';snd(900,200,.08,'square');if(h==3&&++done==6){d.remove();acc.nail=Date.now();wage(3000)}};bd.append(n)}const x=el('button','Выйти');x.onclick=()=>d.remove();d.append(bd,x);document.body.append(d)};
 let saveT=0;function onlineTick(dt){if(load){P.arms.forEach(a=>a.rotation.x=-1.2)}if(!net||!acc){drop_();document.body.classList.remove('on');return}
  if(acc.q<3&&H(P.position.x-DROP[acc.q][0],P.position.z-DROP[acc.q][1])<3.5&&!car){acc.q++;st.money+=300;say('Доставлено: +$300');keep();goal()}
  if((saveT+=dt)>2){saveT=0;packInv();keep()}
@@ -800,6 +800,7 @@ function carTick(dt){if(car){const g=car.g;car.heat=0;g.rotation.order='YXZ';}
  if(mode=='play')$('be').style.visibility=near()||car||seat||shop||cars.some(c=>H(c.g.position.x-P.position.x,c.g.position.z-P.position.z)<2.8)?'':'hidden'}
 addEventListener('visibilitychange',()=>{if(document.hidden&&net&&acc){packInv();keep();cloudT=99;cloudSave(0)}});
 function packInv(){acc.money=st.money;acc.inv={have:st.have,ammo:st.ammo,w:st.w,syr:st.syr,plate:st.plate,att:st.att,pick:st.pick}}
-const hiMsg=onMsg;onMsg=function(m){hiMsg(m);if(m.t=='hi'&&acc&&acc.inv){Object.assign(st,JSON.parse(JSON.stringify(acc.inv)));st.clip={};hold();hud()}};
+const hiMsg=onMsg;onMsg=function(m){hiMsg(m);if(m.t!='hi'||!acc)return;const inv=acc.inv?JSON.parse(JSON.stringify(acc.inv)):{have:['fist'],w:'fist',ammo:{deagle:0,ak:0,m4:0,rpg:0},syr:2,plate:1,att:{},pick:0};
+ if(!acc.norev){inv.have=inv.have.filter(k=>k!='deagle');inv.ammo.deagle=0;if(inv.w=='deagle')inv.w='fist';acc.norev=1}Object.assign(st,inv);st.clip={};hold();packInv();keep();hud()};
 $('pause').onclick=main;onresize=size;dress();size();main();requestAnimationFrame(tick);
 </script></body></html>
